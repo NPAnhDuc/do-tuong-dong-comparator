@@ -16,19 +16,58 @@ st.set_page_config(
     initial_sidebar_state="expanded"
 )
 
-# Custom CSS đẹp giống file HTML
+# ====================== CUSTOM CSS ======================
 st.markdown("""
 <style>
-    .main-header { font-size: 28px; font-weight: 700; color: #1F4E79; margin-bottom: 8px; }
-    .sub-header { font-size: 16px; color: #555; margin-bottom: 20px; }
-    .stButton>button { width: 100%; height: 55px; font-size: 18px; font-weight: 700; background: #1F4E79; }
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap');
+    
+    html, body, [class*="css"] { font-family: 'Inter', sans-serif; }
+    
+    .main { background-color: #f1f5f9; }
+    
+    .main-header { 
+        font-size: 30px; font-weight: 700; color: #0f172a; 
+        margin-bottom: 8px; letter-spacing: -1px;
+    }
+    .sub-header { font-size: 15px; color: #475569; margin-bottom: 32px; }
+    
+    .stButton>button { 
+        width: 100%; height: 48px; font-size: 16px; font-weight: 600; 
+        background: #0369a1; 
+        color: white; border: none; border-radius: 6px;
+        transition: all 0.3s ease;
+    }
+    .stButton>button:hover { 
+        background: #075985;
+        box-shadow: 0 4px 10px rgba(3, 105, 161, 0.3);
+    }
+
     .metric-card {
-        background: white; padding: 16px; border-radius: 10px; 
-        text-align: center; box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+        background: white; padding: 18px; border-radius: 10px; 
+        text-align: center; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        border-left: 5px solid #0369a1;
+    }
+    .metric-num { font-size: 26px; font-weight: 700; color: #0f172a; margin: 0; }
+    .metric-label { font-size: 12px; color: #64748b; font-weight: 600; text-transform: uppercase; margin-bottom: 2px;}
+    
+    /* Style cho DataFrame */
+    [data-testid="stDataFrame"] {
+        background-color: white; padding: 10px; border-radius: 10px;
         border: 1px solid #e2e8f0;
     }
-    .metric-num { font-size: 28px; font-weight: 800; margin: 0; }
-    .metric-label { font-size: 13px; color: #64748b; margin-top: 4px; }
+    
+    /* Sidebar styling */
+    [data-testid="stSidebar"] {
+        background-color: #0f172a;
+    }
+    [data-testid="stSidebar"] .stMarkdown p, [data-testid="stSidebar"] h2 {
+        color: #f1f5f9 !important;
+    }
+    .stSidebar .sidebar-content { padding-top: 2rem; }
+
+    /* Tinh chỉnh info boxes */
+    .stAlert { border-radius: 8px; border: none; }
+    
 </style>
 """, unsafe_allow_html=True)
 
@@ -68,14 +107,14 @@ if st.sidebar.button("🚀 Chạy Phân Tích", type="primary"):
 
                 st.success(f"✅ Đọc file thành công! Master: **{len(master_df)}** | New: **{len(new_df)}** dòng")
 
-                # Preview columns
-                col1, col2 = st.columns(2)
-                with col1:
-                    st.write("**Cột trong Master:**")
-                    st.write(master_df.columns.tolist())
-                with col2:
-                    st.write("**Cột trong New:**")
-                    st.write(new_df.columns.tolist())
+                # Preview columns in expander to save space
+                with st.expander("📋 Xem cấu trúc cột dữ liệu"):
+                    c1, c2 = st.columns(2)
+                    with c1:
+                        st.info(f"**Master Columns:**\n\n {', '.join(master_df.columns.tolist())}")
+                    with c2:
+                        st.info(f"**New Columns:**\n\n {', '.join(new_df.columns.tolist())}")
+
 
                 # Compact data
                 s1 = master_df[['Description', 'Summary', 'Markets']].fillna('').to_dict(orient='records')
@@ -151,14 +190,25 @@ Chỉ trả về các cặp >= {threshold}%"""
                     sim = len(detail_rows) - dup
                     no_match = len(new_df) - len(set(r['NEW_Row']-1 for r in detail_rows))
 
-                    st.subheader("📊 Kết quả phân tích")
+                    st.markdown("### 📊 Kết quả phân tích")
 
                     cols = st.columns(5)
-                    cols[0].metric("Master", len(master_df))
-                    cols[1].metric("New List", len(new_df))
-                    cols[2].metric("Duplicate ≥70%", dup, delta_color="inverse")
-                    cols[3].metric("Similar 50-69%", sim)
-                    cols[4].metric("Không match", no_match)
+                    
+                    def render_card(label, value, color="#0369a1"):
+                        return f"""
+                        <div class="metric-card" style="border-left-color: {color}">
+                            <div class="metric-label">{label}</div>
+                            <div class="metric-num" style="color: {color if value != 0 else '#0f172a'}">{value}</div>
+                        </div>
+                        """
+
+                    cols[0].markdown(render_card("Master List", len(master_df)), unsafe_allow_html=True)
+                    cols[1].markdown(render_card("New List", len(new_df)), unsafe_allow_html=True)
+                    cols[2].markdown(render_card("Trùng lặp", dup, "#dc2626"), unsafe_allow_html=True) # Red
+                    cols[3].markdown(render_card("Tương đồng", sim, "#d97706"), unsafe_allow_html=True) # Amber
+                    cols[4].markdown(render_card("Duy nhất", no_match, "#059669"), unsafe_allow_html=True) # Green
+                    
+                    st.write("") # Spacer
 
                     # Hiển thị bảng
                     st.dataframe(result_df, use_container_width=True, height=500)
