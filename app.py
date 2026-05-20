@@ -19,33 +19,36 @@ st.set_page_config(
 # ====================== CUSTOM CSS ======================
 st.markdown("""
 <style>
-    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap');
-    
-    html, body, [class*="css"] { font-family: 'Inter', sans-serif; }
-    
-    .main { background-color: #f1f5f9; }
-    
-    .main-header { 
-        font-size: 30px; font-weight: 700; color: #0f172a; 
-        margin-bottom: 8px; letter-spacing: -1px;
-    }
-    .sub-header { font-size: 15px; color: #475569; margin-bottom: 32px; }
-    
-    .stButton>button { 
-        width: 100%; height: 48px; font-size: 16px; font-weight: 600; 
-        background: #0369a1; 
-        color: white; border: none; border-radius: 6px;
-        transition: all 0.3s ease;
-    }
-    .stButton>button:hover { 
-        background: #075985;
-        box-shadow: 0 4px 10px rgba(3, 105, 161, 0.3);
+    @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700&display=swap');
+
+    :root {
+        --primary: #0369a1;
+        --bg-main: #f8fafc;
     }
 
+    html, body, [class*="css"] { font-family: 'Inter', sans-serif; }
+    .main { background-color: var(--bg-main); }
+    
+    .main-header { 
+        font-size: 32px; font-weight: 800; color: #0f172a; 
+        margin-bottom: 4px; letter-spacing: -1px;
+    }
+    .sub-header { font-size: 16px; color: #64748b; margin-bottom: 32px; }
+    
+    .stButton>button { 
+        border-radius: 8px; font-weight: 600; transition: all 0.2s;
+        background: var(--primary); border: none;
+    }
+    .stButton>button:hover { box-shadow: 0 4px 12px rgba(3, 105, 161, 0.2); transform: translateY(-1px); }
+
     .metric-card {
-        background: white; padding: 18px; border-radius: 10px; 
-        text-align: center; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
-        border-left: 5px solid #0369a1;
+        background: white; padding: 20px; border-radius: 12px; 
+        text-align: center; border: 1px solid #e2e8f0;
+        box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+        transition: transform 0.2s;
+    }
+    .metric-card:hover {
+        transform: translateY(-2px); box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1);
     }
     .metric-num { font-size: 26px; font-weight: 700; color: #0f172a; margin: 0; }
     .metric-label { font-size: 12px; color: #64748b; font-weight: 600; text-transform: uppercase; margin-bottom: 2px;}
@@ -56,6 +59,11 @@ st.markdown("""
         border: 1px solid #e2e8f0;
     }
     
+    /* Status Badge */
+    .status-badge {
+        padding: 4px 12px; border-radius: 20px; font-size: 12px; font-weight: 600;
+    }
+
     /* Sidebar styling */
     [data-testid="stSidebar"] {
         background-color: #0f172a;
@@ -63,10 +71,6 @@ st.markdown("""
     [data-testid="stSidebar"] .stMarkdown p, [data-testid="stSidebar"] h2 {
         color: #f1f5f9 !important;
     }
-    .stSidebar .sidebar-content { padding-top: 2rem; }
-
-    /* Tinh chỉnh info boxes */
-    .stAlert { border-radius: 8px; border: none; }
     
 </style>
 """, unsafe_allow_html=True)
@@ -191,36 +195,69 @@ Chỉ trả về các cặp >= {threshold}%"""
                     no_match = len(new_df) - len(set(r['NEW_Row']-1 for r in detail_rows))
 
                     st.markdown("### 📊 Kết quả phân tích")
-
-                    cols = st.columns(5)
                     
+                    # Layout Cards
+                    cols = st.columns(5)
                     def render_card(label, value, color="#0369a1"):
-                        return f"""
+                        st.markdown(f"""
                         <div class="metric-card" style="border-left-color: {color}">
                             <div class="metric-label">{label}</div>
                             <div class="metric-num" style="color: {color if value != 0 else '#0f172a'}">{value}</div>
                         </div>
-                        """
+                        """, unsafe_allow_html=True)
 
-                    cols[0].markdown(render_card("Master List", len(master_df)), unsafe_allow_html=True)
-                    cols[1].markdown(render_card("New List", len(new_df)), unsafe_allow_html=True)
-                    cols[2].markdown(render_card("Trùng lặp", dup, "#dc2626"), unsafe_allow_html=True) # Red
-                    cols[3].markdown(render_card("Tương đồng", sim, "#d97706"), unsafe_allow_html=True) # Amber
-                    cols[4].markdown(render_card("Duy nhất", no_match, "#059669"), unsafe_allow_html=True) # Green
+                    with cols[0]: render_card("Master List", len(master_df))
+                    with cols[1]: render_card("New List", len(new_df))
+                    with cols[2]: render_card("Trùng lặp", dup, "#dc2626")
+                    with cols[3]: render_card("Tương đồng", sim, "#d97706")
+                    with cols[4]: render_card("Duy nhất", no_match, "#059669")
+
+                    # Thêm Tabs để phân tách Dashboard và Data
+                    tab1, tab2 = st.tabs(["📈 Tổng quan biểu đồ", "📄 Bảng dữ liệu chi tiết"])
                     
-                    st.write("") # Spacer
+                    with tab1:
+                        c1, c2 = st.columns([1, 2])
+                        with c1:
+                            # Biểu đồ tròn
+                            chart_data = pd.DataFrame({
+                                'Category': ['Trùng lặp', 'Tương đồng', 'Duy nhất'],
+                                'Count': [dup, sim, no_match]
+                            })
+                            st.vega_lite_chart(chart_data, {
+                                'mark': {'type': 'arc', 'innerRadius': 50},
+                                'encoding': {
+                                    'theta': {'field': 'Count', 'type': 'quantitative'},
+                                    'color': {
+                                        'field': 'Category', 'type': 'nominal',
+                                        'scale': {'range': ['#dc2626', '#d97706', '#059669']}
+                                    }
+                                }
+                            }, use_container_width=True)
+                        with c2:
+                            st.info(f"**💡 Nhận xét nhanh:**\n\n- Có **{dup}** mục trùng khớp hoàn toàn cần kiểm tra lại.\n- **{no_match}** nội dung mới hoàn toàn so với Master.\n- Ngưỡng lọc hiện tại: **{threshold}%**.")
 
-                    # Hiển thị bảng
-                    st.dataframe(result_df, use_container_width=True, height=500)
-
-                    # Download
-                    csv = result_df.to_csv(index=False).encode('utf-8')
-                    st.download_button(
-                        label="📥 Tải kết quả CSV",
-                        data=csv,
-                        file_name=f"ket_qua_so_sanh_{datetime.now().strftime('%Y%m%d_%H%M')}.csv",
-                        mime="text/csv"
-                    )
+                    with tab2:
+                        # Hiển thị bảng với màu sắc cho score
+                        st.dataframe(
+                            result_df, 
+                            use_container_width=True, 
+                            height=500,
+                            column_config={
+                                "Similarity_Score": st.column_config.ProgressColumn(
+                                    "Độ tương đồng (%)", format="%d%%", min_value=0, max_value=100
+                                ),
+                                "Jira_Link": st.column_config.LinkColumn("Link Jira")
+                            }
+                        )
+                        
+                        # Download button
+                        csv = result_df.to_csv(index=False).encode('utf-8')
+                        st.download_button(
+                            label="📥 Tải kết quả CSV",
+                            data=csv,
+                            file_name=f"ket_qua_so_sanh_{datetime.now().strftime('%Y%m%d_%H%M')}.csv",
+                            mime="text/csv"
+                        )
 
             except Exception as e:
                 st.error(f"❌ Lỗi: {str(e)}")
